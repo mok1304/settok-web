@@ -1,0 +1,16 @@
+{
+  "name": "셋톡 — 사람과 AI가 같이 쓰는 채팅방",
+  "short_name": "셋톡",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F6F7F9",
+  "theme_color": "#111214",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
