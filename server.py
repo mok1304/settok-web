@@ -198,25 +198,33 @@ def serialize_room(conn, room_id, key="", invite=""):
 def call_gemini(api_key, history_rows, prompt_text):
     lines = [f"{r['sender_name']}: {r['body']}" for r in history_rows[-12:]]
     lines.append(f"현재 질문: {prompt_text}")
-    url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key={api_key}"
-    resp = requests.post(
-        url,
-        json={
-            "contents": [
-                {
-                    "parts": [
-                        {
-                            "text": "너는 '제미나이'라는 이름의 AI로, 사람과 여러 AI가 함께 대화하는 '셋톡' 방에 참여하고 있다. 한국어로 자연스럽고 간결하게 답해라.\n\n"
-                            + "\n".join(lines)
-                        }
-                    ]
-                }
-            ]
-        },
-        timeout=12,
-    )
-    resp.raise_for_status()
-    return resp.json()["candidates"][0]["content"]["parts"][0]["text"].strip()
+    payload = {
+        "contents": [
+            {
+                "parts": [
+                    {
+                        "text": "너는 '제미나이'라는 이름의 AI로, 사람과 여러 AI가 함께 대화하는 '셋톡' 방에 참여하고 있다. 한국어로 자연스럽고 간결하게 답해라.\n\n"
+                        + "\n".join(lines)
+                    }
+                ]
+            }
+        ]
+    }
+    headers = {"x-goog-api-key": api_key, "Content-Type": "application/json"}
+    last_exc = None
+    for model in ("gemini-flash-latest", "gemini-flash-lite-latest"):
+        try:
+            url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
+            resp = requests.post(url, headers=headers, json=payload, timeout=25)
+            if resp.status_code in (429, 500, 502, 503, 504):
+                last_exc = requests.HTTPError(f"{resp.status_code} for {model}", response=resp)
+                continue
+            resp.raise_for_status()
+            return resp.json()["candidates"][0]["content"]["parts"][0]["text"].strip()
+        except requests.Timeout as exc:
+            last_exc = exc
+            continue
+    raise last_exc
 
 
 def call_openai(api_key, history_rows, prompt_text):
